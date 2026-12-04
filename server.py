@@ -428,6 +428,22 @@ class Calendar:
         return {"enabled": True, "events": events, "errors": errors}
 
 
+def run_helper(app, args):
+    """Runs one of the helper apps in build/ through LaunchServices (`open`), so macOS asks for
+    calendar / reminders access on behalf of the app (a plain script can't get it, and reading
+    Reminders through AppleScript would open the Reminders app)."""
+    path = ROOT / "build" / f"{app}.app"
+    if not path.exists():
+        raise RuntimeError(f"{app} helper not built: run scripts/calendar-helper/build.sh")
+    out = ROOT / "build" / f"{app.split()[-1].lower()}-out.json"
+    out.unlink(missing_ok=True)
+    r = subprocess.run(["open", "-W", "-n", "-g", "--stdout", str(out), "--stderr", "/dev/null",
+                        "-a", str(path), "--args", *args], capture_output=True, text=True, timeout=240)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or "open failed").strip()[:200])
+    return json.loads(out.read_text() or "{}")
+
+
 class AppleCalendar:
     """Reads the Mac's own calendars (EventKit) in the background, every 5 minutes."""
 
@@ -441,20 +457,8 @@ class AppleCalendar:
         self.data = {"enabled": True, "events": [], "loading": True}
         threading.Thread(target=self._loop, args=(cfg, ac), daemon=True).start()
 
-    APP = ROOT / "build" / "Sidescreen Calendar.app"
-
     def _read(self, days, names):
-        """Runs the helper app through LaunchServices (`open`), so macOS asks for calendar access
-        on behalf of "Sidescreen Calendar" (a plain script can't get it)."""
-        if not self.APP.exists():
-            raise RuntimeError("calendar helper not built: run ./install.sh (or scripts/calendar-helper/build.sh)")
-        out = ROOT / "build" / "calendar-out.json"
-        out.unlink(missing_ok=True)
-        r = subprocess.run(["open", "-W", "-n", "-g", "--stdout", str(out), "--stderr", "/dev/null",
-                            "-a", str(self.APP), "--args", days, names], capture_output=True, text=True, timeout=240)
-        if r.returncode != 0:
-            raise RuntimeError((r.stderr or "open failed").strip()[:200])
-        return json.loads(out.read_text() or "{}")
+        return run_helper("Sidescreen Calendar", [days, names])
 
     def _loop(self, cfg, ac):
         names = json.dumps([x for x in ac.get("calendars") or [] if isinstance(x, str)])
@@ -1316,7 +1320,7 @@ def markets(cfg):
 # ---------------------------------------------------------------- Apple Reminders
 
 class Reminders:
-    """Reads the Reminders app in the background (it takes several seconds)."""
+    """Reads open reminders in the background with the Sidescreen Reminders helper (never opens the app)."""
 
     def __init__(self):
         self.data = {"enabled": False, "items": []}
@@ -1331,16 +1335,14 @@ class Reminders:
         threading.Thread(target=self._loop, args=(rc,), daemon=True).start()
 
     def _loop(self, rc):
-        script = str(ROOT / "scripts" / "reminders.js")
         lists = json.dumps([x for x in rc.get("lists") or [] if isinstance(x, str)])
         days = int(rc.get("days_ahead") or 7)
         while True:
             try:
-                r = subprocess.run(["osascript", "-l", "JavaScript", script, lists],
-                                   capture_output=True, text=True, timeout=120)
-                if r.returncode != 0:
-                    raise RuntimeError((r.stderr or "osascript failed").strip()[:200])
-                items = json.loads(r.stdout).get("items") or []
+                d = run_helper("Sidescreen Reminders", ["reminders", lists])
+                if d.get("error"):
+                    raise RuntimeError(d["error"])
+                items = d.get("items") or []
                 horizon = time.time() + days * 86400
                 keep = [i for i in items if i.get("due") and parse_iso(i["due"]) and parse_iso(i["due"]) <= horizon]
                 keep.sort(key=lambda i: parse_iso(i["due"]))

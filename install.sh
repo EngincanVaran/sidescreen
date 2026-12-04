@@ -34,7 +34,7 @@ PY="$(command -v python3 || true)"
 
 # Calendar reader app (macOS only shows the calendar permission prompt to apps).
 if command -v swiftc >/dev/null; then
-  [ -d "$DIR/build/Sidescreen Calendar.app" ] || "$DIR/scripts/calendar-helper/build.sh" || echo "warning: calendar helper didn't build; the agenda will stay empty"
+  "$DIR/scripts/calendar-helper/build.sh" || echo "warning: calendar helper didn't build; the agenda will stay empty"
 else
   echo "note: swiftc not found (xcode-select --install); the agenda will only use iCal links"
 fi

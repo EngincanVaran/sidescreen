@@ -96,7 +96,7 @@ Put the links in `calendars` in `config.json` and run `./install.sh --with-calen
 
 ## Apple Reminders
 
-Open reminders due in the next 30 days (and overdue ones) show in the info card, and an alert pops up when one is due (all-day ones at 09:00). The first time the server reads the Reminders app, macOS asks whether "python3" may control Reminders. If you said no, allow it in System Settings → Privacy & Security → Automation.
+Open reminders due in the next 30 days (and overdue ones) show in the weather card's rotation, and an alert pops up when one is due (all-day ones at 09:00). They're read every 3 minutes by a second tiny helper app, `build/Sidescreen Reminders.app` (built from `scripts/calendar-helper/` like the calendar one), straight from the Mac's reminders store, so the Reminders app never opens. The first time, macOS asks whether "Sidescreen Reminders" may access your reminders; if you said no, allow it in System Settings → Privacy & Security → Reminders. EventKit has no "flagged", so high-priority reminders are shown as flagged.
 
 ## Spotify
 
@@ -152,7 +152,7 @@ Other Turkish feeds that work: `https://www.hurriyet.com.tr/rss/gundem`, `https:
 - `scripts/hooks.py`: adds/removes the hooks in `settings.json` (with `--token` and `--machine` for sending to another Mac).
 - `scripts/remote.py`: turns on the token-protected listener for other Macs' sessions.
 - `scripts/open-display.sh` + `scripts/screen-frame.js`: find the portable screen and open Chrome on it.
-- `scripts/reminders.js`, `scripts/spotify.js`: read Reminders and Spotify
-- `scripts/calendar-helper/`: the Sidescreen Calendar helper app (Swift, EventKit) that reads your calendars (JavaScript for Automation, run with `osascript`).
+- `scripts/spotify.js`: reads Spotify
+- `scripts/calendar-helper/`: the Sidescreen Calendar and Sidescreen Reminders helper apps (Swift, EventKit) (JavaScript for Automation, run with `osascript`).
 
 Data sources (no API keys): [Open-Meteo](https://open-meteo.com) for weather, [Truncgil Finans](https://finans.truncgil.com) for TL rates and gold, [Frankfurter](https://frankfurter.dev) (ECB) for 30-day currency trends, [CoinGecko](https://www.coingecko.com) for crypto and the gold trend (PAX Gold, one token per troy ounce, as a stand-in), ESPN's public site API for football, tennis and logos, the official EuroLeague API for basketball, the Hugging Face API for trending models and daily papers, and publishers' RSS feeds for news. Stocks use Twelve Data with your key. Truncgil and ESPN are unofficial and could change without notice.
