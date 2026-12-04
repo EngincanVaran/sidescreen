@@ -11,3 +11,6 @@ __pycache__/
 
 # Built helper app (scripts/calendar-helper/build.sh)
 build/
+sessions.tmp
+prefs.tmp
+*.tmp
